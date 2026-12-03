@@ -1,109 +1,69 @@
+
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 import sys
 from pathlib import Path
 
-
-# ============================================================
-# PROJECT PATHS
-# ============================================================
-
-# Get the CyberGuard project root directory
+# Project paths
 BASE_DIR = Path(__file__).resolve().parent.parent
-
-# Path to src folder
 SRC_DIR = BASE_DIR / "src"
-
-# Add src folder to Python path
 sys.path.append(str(SRC_DIR))
 
+# Import ML functions
+from predict import predict_attack, get_feature_schema
 
-# ============================================================
-# IMPORT PREDICTION FUNCTION
-# ============================================================
-
-from predict import predict_attack
-
-
-# ============================================================
-# FASTAPI APPLICATION
-# ============================================================
-
+# Initialize FastAPI
 app = FastAPI(
     title="CyberGuard API",
-    description=(
-        "ML-based IoT Network Attack Detection API. "
-        "Accepts network traffic features and predicts "
-        "the corresponding attack type."
-    ),
+    description="ML-Based IoT Network Attack Detection",
     version="1.0.0"
 )
 
+# Configure CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-# ============================================================
-# REQUEST MODEL
-# ============================================================
-
+# Request model
 class NetworkTraffic(BaseModel):
     data: dict = Field(
         ...,
-        description=(
-            "Network traffic features required by the "
-            "CyberGuard Random Forest model. "
-            "The input should contain all required "
-            "network traffic features."
-        )
+        description="Network traffic features required by the CyberGuard model."
     )
 
-
-# ============================================================
-# ROOT ENDPOINT
-# ============================================================
-
+# Root endpoint
 @app.get("/")
 def root():
-    """
-    Check whether the CyberGuard API is running.
-    """
-
     return {
         "message": "CyberGuard API is running",
         "version": "1.0.0"
     }
 
+# Feature schema endpoint
+@app.get("/features")
+def get_features():
+    return get_feature_schema()
 
-# ============================================================
-# PREDICTION ENDPOINT
-# ============================================================
-
+# Prediction endpoint
 @app.post("/predict")
 def predict(data: NetworkTraffic):
-    """
-    Predict the attack type of network traffic.
-    """
-
     try:
-
-        # Send input data to ML prediction function
         result = predict_attack(data.data)
 
     except ValueError as e:
-
-        # Return a proper API error
-        raise HTTPException(
-            status_code=400,
-            detail=str(e)
-        )
+        raise HTTPException(status_code=400, detail=str(e))
 
     except Exception as e:
-
-        # Handle unexpected errors
         raise HTTPException(
             status_code=500,
             detail=f"Prediction failed: {str(e)}"
         )
 
-    # Return prediction result
     return {
         "predicted_attack_type": result["attack_type"],
         "confidence": result["confidence"],

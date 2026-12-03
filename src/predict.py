@@ -149,3 +149,21 @@ def predict_attack(data):
             4
         )
     }
+
+def get_feature_schema():
+    """Return the exact input features required by the trained model."""
+
+    categorical_options = {}
+
+    for feature, categories in zip(
+        categorical_features,
+        encoder.categories_
+    ):
+        categorical_options[feature] = [
+            str(value) for value in categories
+        ]
+
+    return {
+        "numerical_features": numerical_features,
+        "categorical_features": categorical_options
+    }
