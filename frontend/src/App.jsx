@@ -1,44 +1,44 @@
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ||
-  "http://127.0.0.1:8000";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
-export const checkAPIStatus = async () => {
-  try {
-    const response = await fetch(`${API_BASE_URL}/`);
-    return response.ok;
-  } catch (error) {
-    console.error("CyberGuard API error:", error);
-    return false;
-  }
-};
+import Navbar from "./components/Navbar";
+import Sidebar from "./components/Sidebar";
 
-export const getFeatureSchema = async () => {
-  const response = await fetch(`${API_BASE_URL}/features`);
+import Dashboard from "./pages/Dashboard";
+import Analyzer from "./pages/Analyzer";
+import Results from "./pages/Results";
+import About from "./pages/About";
 
-  if (!response.ok) {
-    throw new Error("Unable to load model feature schema");
-  }
+import "./App.css";
 
-  return response.json();
-};
+function AppLayout() {
+  return (
+    <div className="app-container">
+      <Navbar />
 
-export const predictTraffic = async (data) => {
-  const response = await fetch(`${API_BASE_URL}/predict`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ data }),
-  });
+      <div className="app-body">
+        <Sidebar />
 
-  const result = await response.json();
+        <main className="main-content">
+          <Routes>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/analyzer" element={<Analyzer />} />
+            <Route path="/results" element={<Results />} />
+            <Route path="/about" element={<About />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </main>
+      </div>
+    </div>
+  );
+}
 
-  if (!response.ok) {
-    throw new Error(result.detail || "Prediction failed");
-  }
+function App() {
+  return (
+    <BrowserRouter>
+      <AppLayout />
+    </BrowserRouter>
+  );
+}
 
-  return result;
-};
-
-export default API_BASE_URL;
+export default App;
