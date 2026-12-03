@@ -1,37 +1,44 @@
 
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ||
+  "http://127.0.0.1:8000";
 
-import Sidebar from "./components/Sidebar";
-import Navbar from "./components/Navbar";
+export const checkAPIStatus = async () => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/`);
+    return response.ok;
+  } catch (error) {
+    console.error("CyberGuard API error:", error);
+    return false;
+  }
+};
 
-import Dashboard from "./pages/Dashboard";
-import Analyzer from "./pages/Analyzer";
-import Results from "./pages/Results";
-import About from "./pages/About";
+export const getFeatureSchema = async () => {
+  const response = await fetch(`${API_BASE_URL}/features`);
 
-import "./App.css";
+  if (!response.ok) {
+    throw new Error("Unable to load model feature schema");
+  }
 
-function App() {
-  return (
-    <BrowserRouter>
-      <div className="app-layout">
-        <Sidebar />
+  return response.json();
+};
 
-        <main className="main-content">
-          <Navbar />
+export const predictTraffic = async (data) => {
+  const response = await fetch(`${API_BASE_URL}/predict`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ data }),
+  });
 
-          <div className="page-content">
-            <Routes>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/analyzer" element={<Analyzer />} />
-              <Route path="/results" element={<Results />} />
-              <Route path="/about" element={<About />} />
-            </Routes>
-          </div>
-        </main>
-      </div>
-    </BrowserRouter>
-  );
-}
+  const result = await response.json();
 
-export default App;
+  if (!response.ok) {
+    throw new Error(result.detail || "Prediction failed");
+  }
+
+  return result;
+};
+
+export default API_BASE_URL;
